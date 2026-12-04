@@ -8,7 +8,7 @@ let client = Client()
 let account = Account(client)
 
 let token = try await account.updateRecoveryOTP(
-    userId: "<USER_ID>",
+    tokenId: "<TOKEN_ID>",
     secret: "<SECRET>",
     password: "password"
 )
