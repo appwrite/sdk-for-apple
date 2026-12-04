@@ -8,7 +8,7 @@ let client = Client()
 let account = Account(client)
 
 let session = try await account.createSession(
-    userId: "<USER_ID>",
+    tokenId: "<TOKEN_ID>",
     secret: "<SECRET>"
 )
 
