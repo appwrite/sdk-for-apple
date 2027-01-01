@@ -2606,11 +2606,19 @@ open class Account: Service {
             "accept": "text/html",
         ]
 
-        let query = "?\(client.parametersToQueryString(params: apiParams))"
-        let url = URL(string: client.endPoint + apiPath + query)!
-        let callbackScheme = "appwrite-callback-\(client.config["project"] ?? "")"
+        // Both flows sign in through a token, so the success URL can be any scheme the app handles
+        let callback = (apiParams["success"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "appwrite-callback-\(client.config["project"] ?? "")://"
+        var authParams = apiParams
+        authParams["success"] = callback
+        authParams["failure"] = callback
+        if let environment = client.config["environment"], !environment.isEmpty {
+            authParams["environment"] = environment
+        }
+        let query = "?\(client.parametersToQueryString(params: authParams))"
+        let url = URL(string: client.endPoint + apiPath.replacingOccurrences(of: "/account/sessions/oauth2/", with: "/account/tokens/oauth2/") + query)!
+        let callbackScheme = String(callback.prefix { $0 != ":" })
 
-        _ = try await withCheckedThrowingContinuation { continuation in
+        let result: String = try await withCheckedThrowingContinuation { continuation in
             /// main thread for PresentationContextProvider
             DispatchQueue.main.async {
                 WebAuthComponent.authenticate(url: url, callbackScheme: callbackScheme) { result in
@@ -2618,6 +2626,30 @@ open class Account: Service {
                 }
             }
         }
+
+        let items = URLComponents(string: result)?.queryItems ?? []
+        guard let tokenId = items.first(where: { $0.name == "tokenId" })?.value,
+            let secret = items.first(where: { $0.name == "secret" })?.value
+        else {
+            let error = items.first(where: { $0.name == "error" })?.value ?? ""
+            let parsed = (try? JSONSerialization.jsonObject(with: Data(error.utf8))) as? [String: Any]
+            throw AppwriteError(
+                message: parsed?["message"] as? String ?? (error.isEmpty ? "Invalid OAuth2 Response. Token ID and Secret not available." : error),
+                code: parsed?["code"] as? Int,
+                type: parsed?["type"] as? String,
+                response: error
+            )
+        }
+
+        let _: Any = try await client.call(
+            method: "POST",
+            path: "/account/sessions/token",
+            headers: [
+                "X-Appwrite-Project": client.config["project"] ?? "",
+                "content-type": "application/json",
+            ],
+            params: ["tokenId": tokenId, "secret": secret]
+        )
 
         return true
 
@@ -3176,11 +3208,19 @@ open class Account: Service {
             "accept": "text/html",
         ]
 
-        let query = "?\(client.parametersToQueryString(params: apiParams))"
-        let url = URL(string: client.endPoint + apiPath + query)!
-        let callbackScheme = "appwrite-callback-\(client.config["project"] ?? "")"
+        // Both flows sign in through a token, so the success URL can be any scheme the app handles
+        let callback = (apiParams["success"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "appwrite-callback-\(client.config["project"] ?? "")://"
+        var authParams = apiParams
+        authParams["success"] = callback
+        authParams["failure"] = callback
+        if let environment = client.config["environment"], !environment.isEmpty {
+            authParams["environment"] = environment
+        }
+        let query = "?\(client.parametersToQueryString(params: authParams))"
+        let url = URL(string: client.endPoint + apiPath.replacingOccurrences(of: "/account/sessions/oauth2/", with: "/account/tokens/oauth2/") + query)!
+        let callbackScheme = String(callback.prefix { $0 != ":" })
 
-        _ = try await withCheckedThrowingContinuation { continuation in
+        let result: String = try await withCheckedThrowingContinuation { continuation in
             /// main thread for PresentationContextProvider
             DispatchQueue.main.async {
                 WebAuthComponent.authenticate(url: url, callbackScheme: callbackScheme) { result in
@@ -3188,6 +3228,30 @@ open class Account: Service {
                 }
             }
         }
+
+        let items = URLComponents(string: result)?.queryItems ?? []
+        guard let tokenId = items.first(where: { $0.name == "tokenId" })?.value,
+            let secret = items.first(where: { $0.name == "secret" })?.value
+        else {
+            let error = items.first(where: { $0.name == "error" })?.value ?? ""
+            let parsed = (try? JSONSerialization.jsonObject(with: Data(error.utf8))) as? [String: Any]
+            throw AppwriteError(
+                message: parsed?["message"] as? String ?? (error.isEmpty ? "Invalid OAuth2 Response. Token ID and Secret not available." : error),
+                code: parsed?["code"] as? Int,
+                type: parsed?["type"] as? String,
+                response: error
+            )
+        }
+
+        let _: Any = try await client.call(
+            method: "POST",
+            path: "/account/sessions/token",
+            headers: [
+                "X-Appwrite-Project": client.config["project"] ?? "",
+                "content-type": "application/json",
+            ],
+            params: ["tokenId": tokenId, "secret": secret]
+        )
 
         return true
 
