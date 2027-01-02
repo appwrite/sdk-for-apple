@@ -2649,6 +2649,8 @@ open class Account: Service {
                 "content-type": "application/json",
                 // The server refuses to create a session while one is active; the new one replaces it
                 "Cookie": "",
+                "X-Appwrite-Session": "",
+                "X-Appwrite-JWT": "",
             ],
             params: ["tokenId": tokenId, "secret": secret]
         )
@@ -3253,6 +3255,8 @@ open class Account: Service {
                 "content-type": "application/json",
                 // The server refuses to create a session while one is active; the new one replaces it
                 "Cookie": "",
+                "X-Appwrite-Session": "",
+                "X-Appwrite-JWT": "",
             ],
             params: ["tokenId": tokenId, "secret": secret]
         )
