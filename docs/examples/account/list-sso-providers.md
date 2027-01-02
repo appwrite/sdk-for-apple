@@ -1,0 +1,13 @@
+```swift
+import Appwrite
+
+let client = Client()
+    .setEndpoint("https://<REGION>.cloud.appwrite.io/v1") // Your API Endpoint
+
+let account = Account(client)
+
+let ssoSignInProviderList = try await account.listSSOProviders(
+    email: "email@example.com"
+)
+
+```

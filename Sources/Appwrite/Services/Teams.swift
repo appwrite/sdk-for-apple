@@ -969,4 +969,83 @@ open class Teams: Service {
             nestedType: [String: AnyCodable].self
         )
     }
+    ///
+    /// Require single sign-on for a team, or stop requiring it. While required,
+    /// members with an email on the team's verified domains can reach the team
+    /// only on a session from single sign-on. Owners are never required: they can
+    /// always sign in with any method, so a broken identity provider cannot lock
+    /// the team out. Requiring it needs a verified domain and an enabled identity
+    /// provider.
+    ///
+    /// - Parameters:
+    ///   - teamId: String
+    ///   - required: Bool
+    ///   - duration: Int (optional)
+    /// - Throws: Exception if the request fails
+    /// - Returns: AppwriteModels.Team<T>
+    ///
+    open func updateSSORequired<T>(
+        teamId: String,
+        `required`: Bool,
+        duration: Int? = nil,
+        nestedType: T.Type
+    ) async throws -> AppwriteModels.Team<T> {
+        if teamId.isEmpty {
+            throw AppwriteError(message: "Missing required parameter: \"teamId\"")
+        }
+
+        let apiPath: String = "/teams/{teamId}/sso/required"
+            .replacingOccurrences(of: "{teamId}", with: try Client.encodePath(teamId))
+
+        let apiParams: [String: Any?] = [
+            "required": `required`,
+            "duration": duration,
+        ]
+
+        let apiHeaders: [String: String] = [
+            "X-Appwrite-Project": client.config["project"] ?? "",
+            "content-type": "application/json",
+            "accept": "application/json",
+        ]
+
+        let converter: (Any) throws -> AppwriteModels.Team<T> = { response in
+            return AppwriteModels.Team.from(map: response as! [String: Any])
+        }
+
+        return try await client.call(
+            method: "PATCH",
+            path: apiPath,
+            headers: apiHeaders,
+            params: apiParams,
+            converter: converter
+        )
+    }
+
+    ///
+    /// Require single sign-on for a team, or stop requiring it. While required,
+    /// members with an email on the team's verified domains can reach the team
+    /// only on a session from single sign-on. Owners are never required: they can
+    /// always sign in with any method, so a broken identity provider cannot lock
+    /// the team out. Requiring it needs a verified domain and an enabled identity
+    /// provider.
+    ///
+    /// - Parameters:
+    ///   - teamId: String
+    ///   - required: Bool
+    ///   - duration: Int (optional)
+    /// - Throws: Exception if the request fails
+    /// - Returns: AppwriteModels.Team<T>
+    ///
+    open func updateSSORequired(
+        teamId: String,
+        `required`: Bool,
+        duration: Int? = nil
+    ) async throws -> AppwriteModels.Team<[String: AnyCodable]> {
+        return try await updateSSORequired(
+            teamId: teamId,
+            `required`: `required`,
+            duration: duration,
+            nestedType: [String: AnyCodable].self
+        )
+    }
 }

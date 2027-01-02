@@ -37,7 +37,7 @@ open class Client {
         "x-sdk-name": "Apple",
         "x-sdk-platform": "client",
         "x-sdk-language": "apple",
-        "x-sdk-version": "22.0.1",
+        "x-sdk-version": "22.1.0",
         "x-appwrite-response-format": "2.7.2",
     ]
 
