@@ -2648,6 +2648,7 @@ open class Account: Service {
                 "X-Appwrite-Project": client.config["project"] ?? "",
                 "content-type": "application/json",
                 // The server refuses to create a session while one is active; the new one replaces it
+                "Authorization": "",
                 "Cookie": "",
                 "X-Appwrite-Session": "",
                 "X-Appwrite-JWT": "",
@@ -3254,6 +3255,7 @@ open class Account: Service {
                 "X-Appwrite-Project": client.config["project"] ?? "",
                 "content-type": "application/json",
                 // The server refuses to create a session while one is active; the new one replaces it
+                "Authorization": "",
                 "Cookie": "",
                 "X-Appwrite-Session": "",
                 "X-Appwrite-JWT": "",
