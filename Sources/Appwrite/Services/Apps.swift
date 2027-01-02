@@ -944,4 +944,47 @@ open class Apps: Service {
             params: apiParams
         )
     }
+    ///
+    /// Get the installation and authorized-user history of an application you
+    /// manage. Totals are the latest counts; each period carries the count at its
+    /// end, and a period with no new sample repeats the one before it.
+    ///
+    /// - Parameters:
+    ///   - appId: String
+    ///   - range: AppwriteEnums.UsageRange (optional)
+    /// - Throws: Exception if the request fails
+    /// - Returns: AppwriteModels.UsageApp
+    ///
+    open func getUsage(
+        appId: String,
+        range: AppwriteEnums.UsageRange? = nil
+    ) async throws -> AppwriteModels.UsageApp {
+        if appId.isEmpty {
+            throw AppwriteError(message: "Missing required parameter: \"appId\"")
+        }
+
+        let apiPath: String = "/apps/{appId}/usage"
+            .replacingOccurrences(of: "{appId}", with: try Client.encodePath(appId))
+
+        let apiParams: [String: Any?] = [
+            "range": range?.rawValue
+        ]
+
+        let apiHeaders: [String: String] = [
+            "X-Appwrite-Project": client.config["project"] ?? "",
+            "accept": "application/json",
+        ]
+
+        let converter: (Any) throws -> AppwriteModels.UsageApp = { response in
+            return AppwriteModels.UsageApp.from(map: response as! [String: Any])
+        }
+
+        return try await client.call(
+            method: "GET",
+            path: apiPath,
+            headers: apiHeaders,
+            params: apiParams,
+            converter: converter
+        )
+    }
 }

@@ -1,5 +1,14 @@
 # Change Log
 
+## 22.1.0
+
+* Added: `account.listSSOProviders` lists the single sign-on providers for a user's email
+* Added: `account.createSSOSession` and `account.createSSOToken` sign users in through a team's single sign-on provider
+* Added: `avatars.getTeamPhoto`, `updateTeamPhoto` and `deleteTeamPhoto`
+* Added: `teams.updateSSORequired` makes single sign-on required for a team's members
+* Added: `apps.getUsage` for the installs and authorized users of an OAuth2 app over time
+* Added: Bird, Clerk and Supabase OAuth2 providers
+
 ## 22.0.1
 
 * Fixed: `createOAuth2Session` accepts a custom `success` URL and signs in through an OAuth2 token

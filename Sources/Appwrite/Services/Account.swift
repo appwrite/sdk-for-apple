@@ -2708,6 +2708,100 @@ open class Account: Service {
         )
     }
     ///
+    /// Sign in through one of a team's identity providers, as listed by
+    /// `listSSOProviders` for the user's email. The user is redirected to the
+    /// identity provider and back to the success or failure URL, as with an OAuth2
+    /// session, and joins the team with the identity provider's roles. In the
+    /// Console the team is an organization.
+    ///
+    /// - Parameters:
+    ///   - providerId: String
+    ///   - success: String (optional)
+    ///   - failure: String (optional)
+    ///   - state: String (optional)
+    /// - Throws: Exception if the request fails
+    /// - Returns: Bool
+    ///
+    @available(iOS 14.0, macOS 11.0, tvOS 14.0, watchOS 7.0, *)
+    open func createSSOSession(
+        providerId: String,
+        success: String? = nil,
+        failure: String? = nil,
+        state: String? = nil
+    ) async throws -> Bool {
+        let apiPath: String = "/account/sessions/sso"
+
+        let apiParams: [String: Any?] = [
+            "providerId": providerId,
+            "success": success,
+            "failure": failure,
+            "state": state,
+            "project": client.config["project"],
+        ]
+
+        let apiHeaders: [String: String] = [
+            "X-Appwrite-Project": client.config["project"] ?? "",
+            "accept": "text/html",
+        ]
+
+        // Both flows sign in through a token, so the success URL can be any scheme the app handles
+        let callback = (apiParams["success"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "appwrite-callback-\(client.config["project"] ?? "")://"
+        var authParams = apiParams
+        authParams["success"] = callback
+        authParams["failure"] = callback
+        if let environment = client.config["environment"], !environment.isEmpty {
+            authParams["environment"] = environment
+        }
+        let query = "?\(client.parametersToQueryString(params: authParams))"
+        let url = URL(string: client.endPoint + apiPath.replacingOccurrences(of: "/account/sessions/", with: "/account/tokens/") + query)!
+        let callbackScheme = String(callback.prefix { $0 != ":" })
+
+        let result: String = try await withCheckedThrowingContinuation { continuation in
+            /// main thread for PresentationContextProvider
+            DispatchQueue.main.async {
+                WebAuthComponent.authenticate(url: url, callbackScheme: callbackScheme) { result in
+                    continuation.resume(with: result)
+                }
+            }
+        }
+
+        // The server encodes spaces as plus signs, which URLComponents keeps
+        var components = URLComponents(string: result)
+        let decodable = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%20")
+        components?.percentEncodedQuery = decodable
+        let items = components?.queryItems ?? []
+        guard let tokenId = items.first(where: { $0.name == "tokenId" })?.value,
+            let secret = items.first(where: { $0.name == "secret" })?.value
+        else {
+            let error = items.first(where: { $0.name == "error" })?.value ?? ""
+            let parsed = (try? JSONSerialization.jsonObject(with: Data(error.utf8))) as? [String: Any]
+            throw AppwriteError(
+                message: parsed?["message"] as? String ?? (error.isEmpty ? "Invalid OAuth2 Response. Token ID and Secret not available." : error),
+                code: parsed?["code"] as? Int,
+                type: parsed?["type"] as? String,
+                response: error
+            )
+        }
+
+        let _: Any = try await client.call(
+            method: "POST",
+            path: "/account/sessions/token",
+            headers: [
+                "X-Appwrite-Project": client.config["project"] ?? "",
+                "content-type": "application/json",
+                // The server refuses to create a session while one is active; the new one replaces it
+                "Authorization": "",
+                "Cookie": "",
+                "X-Appwrite-Session": "",
+                "X-Appwrite-JWT": "",
+            ],
+            params: ["tokenId": tokenId, "secret": secret]
+        )
+
+        return true
+
+    }
+    ///
     /// Use this endpoint to create a session from token. Provide the **tokenId**
     /// and **secret** parameters from authentication flows initiated by token
     /// creation: the token's `$id` from email and phone token creation, or the
@@ -3406,6 +3500,102 @@ open class Account: Service {
         )
     }
     ///
+    /// Sign in through one of a team's identity providers, as listed by
+    /// `listSSOProviders` for the user's email, from an app that keeps the session
+    /// itself, such as one rendered on a server. The user is redirected to the
+    /// identity provider and back to the success URL with the `tokenId` and
+    /// `secret` query parameters, which you pass to `createSession` to get the
+    /// session, as with an OAuth2 token. The user joins the team with the identity
+    /// provider's roles. In the Console the team is an organization.
+    ///
+    /// - Parameters:
+    ///   - providerId: String
+    ///   - success: String (optional)
+    ///   - failure: String (optional)
+    ///   - state: String (optional)
+    /// - Throws: Exception if the request fails
+    /// - Returns: Bool
+    ///
+    @available(iOS 14.0, macOS 11.0, tvOS 14.0, watchOS 7.0, *)
+    open func createSSOToken(
+        providerId: String,
+        success: String? = nil,
+        failure: String? = nil,
+        state: String? = nil
+    ) async throws -> Bool {
+        let apiPath: String = "/account/tokens/sso"
+
+        let apiParams: [String: Any?] = [
+            "providerId": providerId,
+            "success": success,
+            "failure": failure,
+            "state": state,
+            "project": client.config["project"],
+        ]
+
+        let apiHeaders: [String: String] = [
+            "X-Appwrite-Project": client.config["project"] ?? "",
+            "accept": "text/html",
+        ]
+
+        // Both flows sign in through a token, so the success URL can be any scheme the app handles
+        let callback = (apiParams["success"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "appwrite-callback-\(client.config["project"] ?? "")://"
+        var authParams = apiParams
+        authParams["success"] = callback
+        authParams["failure"] = callback
+        if let environment = client.config["environment"], !environment.isEmpty {
+            authParams["environment"] = environment
+        }
+        let query = "?\(client.parametersToQueryString(params: authParams))"
+        let url = URL(string: client.endPoint + apiPath.replacingOccurrences(of: "/account/sessions/", with: "/account/tokens/") + query)!
+        let callbackScheme = String(callback.prefix { $0 != ":" })
+
+        let result: String = try await withCheckedThrowingContinuation { continuation in
+            /// main thread for PresentationContextProvider
+            DispatchQueue.main.async {
+                WebAuthComponent.authenticate(url: url, callbackScheme: callbackScheme) { result in
+                    continuation.resume(with: result)
+                }
+            }
+        }
+
+        // The server encodes spaces as plus signs, which URLComponents keeps
+        var components = URLComponents(string: result)
+        let decodable = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%20")
+        components?.percentEncodedQuery = decodable
+        let items = components?.queryItems ?? []
+        guard let tokenId = items.first(where: { $0.name == "tokenId" })?.value,
+            let secret = items.first(where: { $0.name == "secret" })?.value
+        else {
+            let error = items.first(where: { $0.name == "error" })?.value ?? ""
+            let parsed = (try? JSONSerialization.jsonObject(with: Data(error.utf8))) as? [String: Any]
+            throw AppwriteError(
+                message: parsed?["message"] as? String ?? (error.isEmpty ? "Invalid OAuth2 Response. Token ID and Secret not available." : error),
+                code: parsed?["code"] as? Int,
+                type: parsed?["type"] as? String,
+                response: error
+            )
+        }
+
+        let _: Any = try await client.call(
+            method: "POST",
+            path: "/account/sessions/token",
+            headers: [
+                "X-Appwrite-Project": client.config["project"] ?? "",
+                "content-type": "application/json",
+                // The server refuses to create a session while one is active; the new one replaces it
+                "Authorization": "",
+                "Cookie": "",
+                "X-Appwrite-Session": "",
+                "X-Appwrite-JWT": "",
+            ],
+            params: ["tokenId": tokenId, "secret": secret]
+        )
+
+        return true
+
+    }
+    ///
     /// Use this endpoint to send a verification message to your user email address
     /// to confirm they are the valid owners of that address. Both the **userId**
     /// and **secret** arguments will be passed as query parameters to the URL you
@@ -3746,6 +3936,43 @@ open class Account: Service {
 
         return try await client.call(
             method: "PUT",
+            path: apiPath,
+            headers: apiHeaders,
+            params: apiParams,
+            converter: converter
+        )
+    }
+    ///
+    /// List the identity providers the user can sign in through, from their email:
+    /// the enabled identity providers of the team that verified the email's
+    /// domain. Pass the chosen identity provider's ID to `createSSOToken`, or to
+    /// `createSSOSession` in an app that runs in the browser.
+    ///
+    /// - Parameters:
+    ///   - email: String
+    /// - Throws: Exception if the request fails
+    /// - Returns: AppwriteModels.SsoSignInProviderList
+    ///
+    open func listSSOProviders(
+        email: String
+    ) async throws -> AppwriteModels.SsoSignInProviderList {
+        let apiPath: String = "/account/sessions/sso/providers"
+
+        let apiParams: [String: Any?] = [
+            "email": email
+        ]
+
+        let apiHeaders: [String: String] = [
+            "X-Appwrite-Project": client.config["project"] ?? "",
+            "accept": "application/json",
+        ]
+
+        let converter: (Any) throws -> AppwriteModels.SsoSignInProviderList = { response in
+            return AppwriteModels.SsoSignInProviderList.from(map: response as! [String: Any])
+        }
+
+        return try await client.call(
+            method: "GET",
             path: apiPath,
             headers: apiHeaders,
             params: apiParams,
