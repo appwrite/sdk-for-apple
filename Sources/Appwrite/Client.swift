@@ -502,7 +502,10 @@ open class Client {
             request.headers.add(name: "accept-encoding", value: "gzip")
         }
 
-        request.addDomainCookies()
+        // A call that passes its own Cookie header does not send the stored session
+        if headers["Cookie"] == nil {
+            request.addDomainCookies()
+        }
 
         if "GET" == method {
             return try await execute(request, converter: converter)

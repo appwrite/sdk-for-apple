@@ -2647,6 +2647,8 @@ open class Account: Service {
             headers: [
                 "X-Appwrite-Project": client.config["project"] ?? "",
                 "content-type": "application/json",
+                // The server refuses to create a session while one is active; the new one replaces it
+                "Cookie": "",
             ],
             params: ["tokenId": tokenId, "secret": secret]
         )
@@ -3249,6 +3251,8 @@ open class Account: Service {
             headers: [
                 "X-Appwrite-Project": client.config["project"] ?? "",
                 "content-type": "application/json",
+                // The server refuses to create a session while one is active; the new one replaces it
+                "Cookie": "",
             ],
             params: ["tokenId": tokenId, "secret": secret]
         )

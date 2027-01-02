@@ -175,7 +175,10 @@ public class WebAuthComponent {
     }
 
     private static func cleanUp() {
-        callbacks.forEach { (_, callback) in
+        // Each callback may run only once, so none is left for a later login to run again
+        let pending = callbacks
+        callbacks.removeAll()
+        pending.forEach { (_, callback) in
             callback(.failure(AppwriteError(message: "User cancelled login.")))
         }
 
