@@ -37,7 +37,7 @@ open class Client {
         "x-sdk-name": "Apple",
         "x-sdk-platform": "client",
         "x-sdk-language": "apple",
-        "x-sdk-version": "22.0.0",
+        "x-sdk-version": "22.0.1",
         "x-appwrite-response-format": "2.7.2",
     ]
 
@@ -493,8 +493,11 @@ open class Client {
         var request = HTTPClientRequest(url: endPoint + path + queryParameters)
         request.method = .RAW(value: method)
 
-        for (key, value) in self.headers.merging(headers, uniquingKeysWith: { $1 }) {
+        for (key, value) in self.headers {
             request.headers.add(name: key, value: value)
+        }
+        for (key, value) in headers {
+            request.headers.replaceOrAdd(name: key, value: value)
         }
         // NIO asks for "deflate, gzip" unless told otherwise, and some servers answer deflate with a raw
         // stream it can't inflate. gzip is decoded the same everywhere.
@@ -502,7 +505,10 @@ open class Client {
             request.headers.add(name: "accept-encoding", value: "gzip")
         }
 
-        request.addDomainCookies()
+        // A call that passes its own Cookie header does not send the stored session
+        if !headers.keys.contains(where: { $0.lowercased() == "cookie" }) {
+            request.addDomainCookies()
+        }
 
         if "GET" == method {
             return try await execute(request, converter: converter)

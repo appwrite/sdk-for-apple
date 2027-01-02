@@ -51,8 +51,7 @@ public class WebAuthComponent {
                 if error != nil {
                     cleanUp()
                 } else if let callbackURL = callbackURL {
-                    // handle cookies here itself!
-                    WebAuthComponent.handleIncomingCookie(from: callbackURL)
+                    WebAuthComponent.handleCallback(from: callbackURL)
                     cleanUp()
                 }
             }
@@ -69,7 +68,22 @@ public class WebAuthComponent {
     }
 
     ///
-    /// Handle an incoming cookie from a URL, saving it to use for future requests.
+    /// Handle a URL opened with the callback scheme. Where ASWebAuthenticationSession exists it
+    /// receives the callback itself, so a URL opened any other way is not from the login and is
+    /// ignored: another app could use it to sign the user in to its own account.
+    ///
+    /// - Parameters:
+    ///   - url: The URL the app was opened with
+    ///
+    public static func handleIncomingCookie(from url: URL) {
+        #if !canImport(AuthenticationServices)
+            handleCallback(from: url)
+        #endif
+    }
+
+    ///
+    /// Handle the callback of a login, saving its cookie to use for future requests. A URL without
+    /// a cookie, such as a token callback, is passed on to the login that started it.
     ///
     /// Any app or web page can open a URL with the callback scheme, so the cookie is only
     /// kept while a login started with that scheme is in progress, and only when it is for
@@ -78,7 +92,7 @@ public class WebAuthComponent {
     /// - Parameters:
     ///   - url: The URL containing the cookie
     ///
-    public static func handleIncomingCookie(from url: URL) {
+    private static func handleCallback(from url: URL) {
 
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
             let scheme = components.scheme,
@@ -91,6 +105,13 @@ public class WebAuthComponent {
         var cookieParts = [String: String]()
         for item in queryItems where cookieParts[item.name] == nil {
             cookieParts[item.name] = item.value
+        }
+
+        // A token callback carries no cookie; the caller exchanges its tokenId and secret for a session.
+        // Its success URL may have a `key` of its own.
+        if cookieParts["tokenId"] != nil || cookieParts["key"] == nil {
+            WebAuthComponent.onCallback(scheme: scheme, url: url)
+            return
         }
 
         guard let domain = cookieParts["domain"],
@@ -154,7 +175,10 @@ public class WebAuthComponent {
     }
 
     private static func cleanUp() {
-        callbacks.forEach { (_, callback) in
+        // Each callback may run only once, so none is left for a later login to run again
+        let pending = callbacks
+        callbacks.removeAll()
+        pending.forEach { (_, callback) in
             callback(.failure(AppwriteError(message: "User cancelled login.")))
         }
 

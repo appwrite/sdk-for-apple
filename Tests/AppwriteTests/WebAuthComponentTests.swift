@@ -37,6 +37,47 @@ import Testing
             #expect((try? result?.get()) != nil)
         }
 
+        @Test func tokenCallbackReachesTheLogin() throws {
+            var result: Result<String, AppwriteError>?
+            WebAuthComponent.authenticate(url: login, callbackScheme: scheme) { result = $0 }
+
+            WebAuthComponent.handleIncomingCookie(from: URL(string: "\(scheme)://?secret=token&tokenId=token-id")!)
+
+            #expect(try result?.get() == "\(scheme)://?secret=token&tokenId=token-id")
+            #expect(UserDefaults.standard.stringArray(forKey: "api.example") == nil)
+        }
+
+        @Test func tokenCallbackMayCarryAKeyOfItsOwn() throws {
+            var result: Result<String, AppwriteError>?
+            WebAuthComponent.authenticate(url: login, callbackScheme: scheme) { result = $0 }
+
+            WebAuthComponent.handleIncomingCookie(from: URL(string: "\(scheme)://?key=mine&secret=token&tokenId=token-id")!)
+
+            #expect(try result?.get() == "\(scheme)://?key=mine&secret=token&tokenId=token-id")
+            #expect(UserDefaults.standard.stringArray(forKey: "api.example") == nil)
+        }
+
+        @Test func tokenCallbackWithoutALoginIsIgnored() {
+            var result: Result<String, AppwriteError>?
+            WebAuthComponent.authenticate(url: login, callbackScheme: scheme) { result = $0 }
+
+            WebAuthComponent.handleIncomingCookie(from: URL(string: "other-scheme://?secret=token&tokenId=token-id")!)
+
+            #expect(result == nil)
+            WebAuthComponent.onCallback()
+        }
+
+        @Test func cancelledLoginEndsOnlyOnce() {
+            var cancelled = 0
+            WebAuthComponent.authenticate(url: login, callbackScheme: "other-scheme") { _ in cancelled += 1 }
+            WebAuthComponent.onCallback()
+
+            WebAuthComponent.authenticate(url: login, callbackScheme: scheme) { _ in }
+            WebAuthComponent.onCallback()
+
+            #expect(cancelled == 1)
+        }
+
         @Test func malformedCallbackDoesNotCrash() {
             WebAuthComponent.authenticate(url: login, callbackScheme: scheme) { _ in }
 

@@ -1,5 +1,13 @@
 # Change Log
 
+## 22.0.1
+
+* Fixed: `createOAuth2Session` accepts a custom `success` URL and signs in through an OAuth2 token
+* Fixed: `createOAuth2Token` returns to its `success` URL and creates the session instead of throwing
+* Fixed: `createOAuth2Session` and `createOAuth2Token` send the environment set on the client, so users sign in to that environment instead of the parent project
+* Fixed: `WebAuthComponent.handleIncomingCookie` ignores URLs on Apple platforms, where the sign-in session receives its own callback, so another app cannot sign the user in to a different account
+* Updated: a failed OAuth2 sign-in returns to the app and throws, so a custom `failure` URL is no longer opened
+
 ## 22.0.0
 
 * Breaking: Replaced `userId` with `tokenId` on `createSession` and `updateRecoveryOTP`. Token creation returned the existing account's ID, revealing whether an email or phone was registered; tokens are now redeemed by their own `$id`
